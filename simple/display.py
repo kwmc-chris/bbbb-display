@@ -3,7 +3,8 @@ European Robin), its photo across the width, and a verse from a classic poem
 that mentions it - a different verse each time.
 
 Button jobs (pins are set in common/buttons.py):
-    browse   first press: the most recent bird, then one further back each press
+    browse   "previous": the bird before the one on the live screen (2 of 12), then one
+             further back each press, then back to live after the oldest
     live     back to the live screen (also happens after BROWSE_TIMEOUT_SECONDS)
     song     play or stop the song of the bird on screen
     hold the SHUTDOWN buttons: show "Sleeping since..." and shut down
@@ -23,7 +24,7 @@ SATURATION = 0.5            # photo colour strength, 0-1
 POLL_SECONDS = 30           # how often to check for a new bird
 MIN_REFRESH_SECONDS = 180   # shortest gap between redraws
 BROWSE_TIMEOUT_SECONDS = 300    # back to live after this long without a press
-RECENT_SPECIES_LIMIT = 30   # birds in the browse list
+RECENT_SPECIES_LIMIT = 30   # birds in the browse list, each species once
 HEARD_TEXT = "Heard %a %H:%M"   # when a browsed bird was last heard, e.g. "Heard Mon 18:22"
 PHOTO_MAX_SHARE = 0.6       # most of the screen height a tall photo may take
 SHOW_FOOTER = True          # IP address and update time along the bottom (always shows "Sleeping since")
@@ -34,8 +35,8 @@ SMALL_FONT = "DejaVuSans.ttf"
 HINT_KEY_FONT = "DejaVuSans-Bold.ttf"
 HINT_FONT = "DejaVuSans.ttf"
 HINTS = {                   # (button job, label) on each screen
-    "live": [("browse", "browse"), ("song", "birdsong")],
-    "browse": [("browse", "next"), ("live", "live"), ("song", "birdsong")],
+    "live": [("browse", "previous"), ("song", "birdsong")],
+    "browse": [("browse", "previous"), ("live", "live"), ("song", "birdsong")],
 }
 DROP_WORDS = {"european", "eurasian", "common", "western", "northern", "eastern"}
 
@@ -54,12 +55,19 @@ def bird_names(com_name, sci_name=None):
 
 # --- Drawing ---
 
-def hints(page):
-    """[(letter, label)] for the buttons that work on this page."""
+def hints(page, older=True):
+    """[(letter, label)] for the buttons that work on this page.
+    older = False: no older bird to go back to, so no "previous"."""
     if not _has_buttons:
         return []
     return [(buttons.letter(job), label) for job, label in HINTS[page]
-            if buttons.letter(job) and (job != "song" or birdsong.has_speaker())]
+            if buttons.letter(job) and (job != "song" or birdsong.has_speaker())
+            and (job != "browse" or older)]
+
+
+def older_bird():
+    """True if more than one species has been heard, so there's a bird before the latest."""
+    return len(birdnet.recent_species(2)) > 1
 
 
 def draw_hints(d, hint_list, x, y, k):
@@ -165,9 +173,10 @@ def render(size, name, photo, credit, verse, footer=None, hint_list=()):
 _shown = None       # (name, photo, credit, verse) on screen, to redraw as the sleeping screen
 
 
-def show_bird(scr, com_name, sci_name, page="live", footer=None):
-    """Draw a bird with a new verse. page = "live" or "browse", for the button hints.
-    footer = (left text, right text, colour), or None for the IP address and update time."""
+def show_bird(scr, com_name, sci_name, page="live", footer=None, older=True):
+    """Draw a bird with a new verse. page = "live" or "browse", for the button hints;
+    older = False hides "previous". footer = (left text, right text, colour), or None
+    for the IP address and update time."""
     global _shown
     name, words = bird_names(com_name, sci_name)
     photo, credit = photos.get_photo(com_name, sci_name)
@@ -177,7 +186,7 @@ def show_bird(scr, com_name, sci_name, page="live", footer=None):
     if footer is None and SHOW_FOOTER:
         footer = status.footer()
     width, height = scr.size
-    scr.show(render((height, width), *_shown, footer, hints(page)), ROTATE, SATURATION)
+    scr.show(render((height, width), *_shown, footer, hints(page, older)), ROTATE, SATURATION)
 
 
 def show_page(scr, species, index):
@@ -186,14 +195,16 @@ def show_page(scr, species, index):
     sp = species[index]
     heard = datetime.strptime(sp["last_heard"][:16], "%Y-%m-%d %H:%M").strftime(HEARD_TEXT)
     print(f"Browsing {index + 1} of {len(species)}: {sp['Com_Name']} - updating the screen")
-    show_bird(scr, sp["Com_Name"], sp["Sci_Name"], "browse", (f"{index + 1} of {len(species)}", heard, BLACK))
+    show_bird(scr, sp["Com_Name"], sp["Sci_Name"], "browse", (f"{index + 1} of {len(species)}", heard, BLACK),
+              older=index + 1 < len(species))
 
 
 def redraw(scr):
     """Redraw the bird on the live screen (same verse) with a new footer."""
     if _shown:
         width, height = scr.size
-        scr.show(render((height, width), *_shown, status.footer(), hints("live")), ROTATE, SATURATION)
+        scr.show(render((height, width), *_shown, status.footer(), hints("live", older_bird())),
+                 ROTATE, SATURATION)
 
 
 def show_waiting(scr, sleeping=None):
@@ -268,21 +279,25 @@ def run(scr):
                 birdsong.stop()
                 page, shown, last_draw = "live", None, 0.0
 
-            # Browse button: most recent bird first, then one further back each press
+            # Previous button: one bird further back each press (the live screen is 1 of 12),
+            # back to live after the oldest
             elif "browse" in presses:
-                steps = presses.count("browse")
-                birdsong.stop()
                 if page != "browse":
                     species, index = birdnet.recent_species(RECENT_SPECIES_LIMIT), 0
-                    steps -= 1
-                if species:
+                    if len(species) < 2:
+                        continue
+                birdsong.stop()
+                index += presses.count("browse")
+                if index >= len(species):
+                    print("Past the oldest bird - back to the live screen")
+                    page, shown, last_draw = "live", None, 0.0
+                else:
                     page = "browse"
-                    index = (index + steps) % len(species)
                     if "song" in presses:
                         birdsong.toggle(species[index]["Com_Name"])
                     show_page(scr, species, index)
-                last_press = time.time()
-                continue
+                    last_press = time.time()
+                    continue
 
             # Song button: the bird on screen
             elif "song" in presses:
@@ -310,7 +325,7 @@ def run(scr):
 
             # Live: a new bird, at most every MIN_REFRESH_SECONDS
             elif not same(det, shown) and time.time() - last_draw >= MIN_REFRESH_SECONDS:
-                show_bird(scr, det["Com_Name"], det["Sci_Name"])
+                show_bird(scr, det["Com_Name"], det["Sci_Name"], older=older_bird())
                 shown, last_draw = det, time.time()
 
             # Live: redraw if the IP address has changed (checked every IP_CHECK_MINUTES)
