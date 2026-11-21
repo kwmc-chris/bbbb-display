@@ -305,8 +305,8 @@ def run(scr):
                     and time.time() - last_draw >= MIN_REFRESH_SECONDS:
                 shown, last_draw = show_live(scr), time.time()
 
-            # Live: redraw if the IP address has changed (checked every IP_CHECK_MINUTES)
-            elif status.ip_changed():
+            # Live: redraw if the IP address or clock has changed (checked every IP_CHECK_MINUTES)
+            elif status.footer_changed():
                 shown, last_draw = show_live(scr), time.time()
         except Exception:
             log_error()

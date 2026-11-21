@@ -328,8 +328,8 @@ def run(scr):
                 show_bird(scr, det["Com_Name"], det["Sci_Name"], older=older_bird())
                 shown, last_draw = det, time.time()
 
-            # Live: redraw if the IP address has changed (checked every IP_CHECK_MINUTES)
-            elif SHOW_FOOTER and status.ip_changed():
+            # Live: redraw if the IP address or clock has changed (checked every IP_CHECK_MINUTES)
+            elif SHOW_FOOTER and status.footer_changed():
                 redraw(scr)
         except Exception:
             log_error()
