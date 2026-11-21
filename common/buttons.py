@@ -4,15 +4,16 @@ A button connects its pin to ground (GND).
     b = Buttons()
     b.wait(30)                 jobs pressed, e.g. ["song"], or [] after 30 seconds
     b.shutdown_held(presses)   True if the SHUTDOWN buttons are held down
+    b.mode_held(presses)       True if the mode button is held down
 """
 
 import subprocess
 import time
 
 # settings
-PINS = {"browse": 5, "live": 6, "song": 24}
+PINS = {"browse": 5, "live": 6, "mode": 16, "song": 24}
 SHUTDOWN = ["browse", "song"]   # hold these together to shut down
-SHUTDOWN_SECONDS = 3
+SHUTDOWN_SECONDS = 3            # how long to hold the shutdown or mode buttons
 INKY_LETTERS = {5: "A", 6: "B", 16: "C", 24: "D"}    # the Inky's buttons
 DEBOUNCE_SECONDS = 0.3          # ignore repeats of one button within this time
 EXTRA_PRESS_WAIT = 0.6          # after a press, wait this long for more presses
@@ -81,6 +82,17 @@ class Buttons:
         start = time.monotonic()
         while time.monotonic() - start < SHUTDOWN_SECONDS - EXTRA_PRESS_WAIT:
             if not wanted <= self.down():
+                return False
+            time.sleep(0.05)
+        return True
+
+    def mode_held(self, presses):
+        """True if the mode button was pressed and held for SHUTDOWN_SECONDS."""
+        if "mode" not in presses:
+            return False
+        start = time.monotonic()
+        while time.monotonic() - start < SHUTDOWN_SECONDS - EXTRA_PRESS_WAIT:
+            if "mode" not in self.down():
                 return False
             time.sleep(0.05)
         return True

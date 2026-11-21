@@ -5,6 +5,7 @@ Button jobs (pins are set in settings.toml):
     live     back to the live screen (also happens after BROWSE_TIMEOUT_SECONDS)
     song     play or stop the song of the bird on screen
     hold the SHUTDOWN buttons: show "Sleeping since..." and shut down
+    hold the mode button: switch between the full and simple display
 """
 
 import os
@@ -13,7 +14,7 @@ from datetime import datetime
 
 from PIL import Image, ImageDraw, ImageOps
 
-from common import birdnet, birdsong, buttons, log_error, photos, screen, status
+from common import birdnet, birdsong, buttons, log_error, photos, screen, status, switch_display
 from full import browse, info
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -250,6 +251,12 @@ def run(scr):
                     return
                 status.wake()
                 page, shown, last_draw = "live", None, 0.0
+                continue
+
+            # Mode button held: restart as the other display (full or simple)
+            if btns and btns.mode_held(presses):
+                birdsong.stop()
+                switch_display()
                 continue
 
             # Live button

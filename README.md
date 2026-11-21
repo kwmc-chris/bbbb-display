@@ -64,7 +64,7 @@ If the update log says a file was "edited on this Pi", put the file back with `g
 
 **Updated and sleeping.** Both displays show the IP address and when the screen was last updated (e.g. "Updated Mon 18:22") along the bottom. The IP address is checked every 10 minutes, and if it changes (e.g. to "No network") the screen is redrawn. A Pi 4 has no clock that runs while it's off, so until it gets the time from the internet it shows "Time not known" instead, and redraws with the time once it has it. When the Pi shuts down or reboots (the shutdown buttons, or by `sudo shutdown`), the screen changes to "Sleeping since Mon 18:30" in red first (just "Sleeping" if it didn't know the time). If that's old, the Pi is off without being shutdown
 
-**Buttons.** The Inky's own buttons: A = browse (*previous* on the simple display), B = live, D = song (C isn't used); the pins are in `common/buttons.py`. Small labels at the bottom of the screen show what each button does.
+**Buttons.** The Inky's own buttons: A = browse (*previous* on the simple display), B = live, D = song; hold C for 3 seconds to switch between the full and simple display (saved in `settings.toml`, so it stays after a reboot); the pins are in `common/buttons.py`. Small labels at the bottom of the screen show what each button does.
 - Full display: the first press of browse shows the most recent bird, then each press goes one bird further back.
 - Simple display: the live screen counts as 1 of 12. Each press of previous goes one species further back (2 of 12, 3 of 12…), and after the oldest it goes back to live. Previous only shows once a second species has been heard.
 - Both go back to live after 5 minutes without a press.

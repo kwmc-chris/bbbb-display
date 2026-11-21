@@ -2,6 +2,8 @@
 
 import json
 import os
+import re
+import subprocess
 import time
 import traceback
 
@@ -9,6 +11,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # the bbbb-
 CACHE = os.path.join(ROOT, "cache")     # prepared recordings, downloaded poems
 PHOTOS_INFO = os.path.join(ROOT, "photos_info")   # each bird's photo, and birdinfo.json (facts and photo credits)
 BIRD_INFO = os.path.join(PHOTOS_INFO, "birdinfo.json")
+SETTINGS = os.path.join(ROOT, "settings.toml")
 
 _errors = {}
 
@@ -38,3 +41,25 @@ def bird_info(com_name, sci_name=None):
 def _as_list(value):
     """A name or list of names, as a list."""
     return [value] if isinstance(value, str) else value or []
+
+
+def switch_display():
+    """Change display = "full" / "simple" in settings.toml to the other one, then restart
+    the display service so it starts in that mode. The rest of settings.toml is left as it is."""
+    with open(SETTINGS, encoding="utf-8") as f:
+        old = f.read()
+    found = re.search(r'^display\s*=\s*"(\w+)"', old, re.M)
+    new = "full" if found and found.group(1) == "simple" else "simple"
+    if found:
+        text = old[:found.start()] + f'display = "{new}"' + old[found.end():]
+    else:
+        text = f'display = "{new}"\n' + old
+    with open(SETTINGS, "w", encoding="utf-8") as f:
+        f.write(text)
+    print(f"Mode button held - restarting as the {new} display")
+    result = subprocess.run(["sudo", "-n", "systemctl", "restart", "--no-block", "bbbb-display"],
+                            capture_output=True, text=True)
+    if result.returncode != 0:
+        print(f"Restart failed, so staying as it is: {result.stderr.strip() or result.returncode}")
+        with open(SETTINGS, "w", encoding="utf-8") as f:        # put settings.toml back
+            f.write(old)
