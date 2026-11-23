@@ -22,7 +22,7 @@ from simple import poems
 # --- Settings (change any of these under [simple] in settings.toml) ---
 ROTATE = 90                 # 90 or 270, depending which way up the screen is
 SATURATION = 0.5            # photo colour strength, 0-1
-POLL_SECONDS = 30           # how often to check for a new bird
+POLL_SECONDS = 5           # how often to check for a new bird
 MIN_REFRESH_SECONDS = 180   # shortest gap between redraws
 BROWSE_TIMEOUT_SECONDS = 300    # back to live after this long without a press
 RECENT_SPECIES_LIMIT = 30   # birds in the browse list, each species once

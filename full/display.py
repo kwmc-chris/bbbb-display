@@ -22,7 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # --- Settings (change any of these under [full] in settings.toml) ---
 ROTATE = 0                      # 0, or 180 if mounted upside down
 SATURATION = 0.5                # photo colour strength, 0-1
-POLL_SECONDS = 30               # how often to check for a new bird
+POLL_SECONDS = 5               # how often to check for a new bird
 MIN_REFRESH_SECONDS = 180       # shortest gap between live redraws
 BROWSE_TIMEOUT_SECONDS = 300    # back to live after this long without a press
 SHOW_QR = True                  # QR code to Wikipedia on browse pages
