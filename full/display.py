@@ -43,8 +43,8 @@ FONTS = {
     "hint": ("DejaVuSans.ttf", 13),
 }
 HINTS = {                       # (button job, label) on each screen
-    "live": [("browse", "browse"), ("song", "birdsong")],
-    "browse": [("browse", "next"), ("live", "live"), ("song", "birdsong")],
+    "live": [("browse", "previous"), ("song", "birdsong")],
+    "browse": [("browse", "previous"), ("live", "live"), ("song", "birdsong")],
 }
 HINT_ROW = 20                   # height kept free for the hints
 COLOURS = {                     # the screen's six inks
