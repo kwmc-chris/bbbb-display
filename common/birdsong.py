@@ -15,7 +15,7 @@ from common import CACHE, birdnet, web
 
 # settings
 RECORDINGS = os.path.expanduser("~/BirdSongs/Extracted/By_Date")   # BirdNET-Pi's clips
-LOUDNESS = -20          # LUFS: higher (e.g. -16) = louder
+LOUDNESS = -40          # LUFS: higher (e.g. -16) = louder
 HIGHPASS_HZ = 250       # cut sound below this; 0 = off
 
 _player = None          # aplay, while playing
